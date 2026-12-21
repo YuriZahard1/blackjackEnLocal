@@ -2,13 +2,29 @@
 
 Frontend del Proyecto Interdisciplinar 2: **HTML5 semántico + CSS3 + JavaScript nativo (ES6+)**, sin frameworks, sin Tailwind y sin paso de compilación. Es una web de Blackjack clásico (sin apuestas).
 
-## Cómo abrirlo
+## Cómo arrancarlo (Hito 1 · MySQL + API REST)
 
-1. Descomprime el zip.
-2. Abre `index.html` (doble clic o con la extensión **Live Server** de VS Code). No hace falta `npm install` ni servidor.
-3. La app pide acceso: pulsa **Entrar como invitado** o crea una cuenta en `Registro`.
+1. **Base de datos:** ejecuta en MySQL `database/schema.sql` y después `database/seed.sql`.
+2. **Backend:** en `backend/`, copia `.env.example` como `.env` y pon tus credenciales de MySQL. Luego:
+   ```
+   cd backend
+   npm install
+   npm run dev
+   ```
+3. **Frontend:** abre `http://localhost:3000` (Express sirve la web) o `index.html` con Live Server (puerto 5500, autorizado por CORS).
 
-> Los datos (cuentas y partidas) se guardan en `localStorage`/`sessionStorage`; no hay backend todavía.
+Las partidas se leen de MySQL a través de la API; `mockData.js` ya no existe. Las cuentas y las partidas que registras o juegas siguen guardándose en el navegador hasta el siguiente hito.
+
+### Endpoints (solo lectura)
+
+| Método | Ruta | Descripción | Códigos |
+|---|---|---|---|
+| GET | `/api/partidas` | Listado con resultado, barajas y jugador (`INNER JOIN`). Filtros opcionales `?resultado=Victoria&q=texto` | 200 · 500 |
+| GET | `/api/partidas/:id` | Una partida | 200 · 400 · 404 · 500 |
+| GET | `/api/partidas/estadisticas` | Recuento por resultado (`LEFT JOIN` + `GROUP BY`) | 200 · 500 |
+| GET | `/api/resultados` | Catálogo de resultados | 200 · 500 |
+| GET | `/api/barajas` | Catálogo de barajas | 200 · 500 |
+| GET | `/api/health` | Estado de la conexión con MySQL | 200 · 500 |
 
 ## Páginas
 

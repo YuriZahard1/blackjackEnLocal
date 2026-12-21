@@ -1,39 +1,41 @@
 /**
  * dashboard.js — index.html
- * Renderizado dinámico de las tarjetas a partir de mockData.js + partidas del usuario,
+ * Pinta las tarjetas con las partidas de la API (MySQL) + las partidas locales del usuario,
  * con buscador y filtros en tiempo real y estadísticas.
  */
 (function (BJ) {
   "use strict";
   if (BJ.redirecting) return;
 
-  var allMatches = BJ.getAllMatches(BJ.session);
-  var ownMatches = BJ.loadMatches(BJ.session);
-
   var grid = document.getElementById("match-grid");
   var emptyState = document.getElementById("empty-state");
+  var apiNotice = document.getElementById("api-notice");
   var live = document.getElementById("live-status");
   var search = document.getElementById("search");
   var template = document.getElementById("match-card-template");
+  var skeletonTemplate = document.getElementById("match-card-skeleton");
   var filterButtons = Array.prototype.slice.call(document.querySelectorAll("[data-filter]"));
   var resetButton = document.getElementById("reset-filters");
 
+  var allMatches = [];
   var query = "";
   var filter = "all";
 
-  // ───────── Cabecera del resumen y estadísticas ─────────
+  // ───────── Cabecera del resumen ─────────
   document.getElementById("session-title").textContent = BJ.isGuest ? "Resumen de la sesión" : "Resumen de tu cuenta";
   document.getElementById("session-note").textContent = BJ.isGuest
-    ? "Modo invitado: tus datos se borrarán al cerrar la sesión."
-    : "Tus partidas se guardan en este navegador.";
+    ? "Modo invitado: tus partidas locales se borrarán al cerrar la sesión."
+    : "Partidas de la base de datos y las que registras en este navegador.";
 
-  function countBy(result) {
-    return ownMatches.filter(function (match) { return match.result === result; }).length;
+  function renderStats(matches) {
+    var countBy = function (result) {
+      return matches.filter(function (match) { return match.result === result; }).length;
+    };
+    document.querySelector('[data-stat="total"]').textContent = matches.length;
+    document.querySelector('[data-stat="wins"]').textContent = countBy("Victoria");
+    document.querySelector('[data-stat="losses"]').textContent = countBy("Derrota");
+    document.querySelector('[data-stat="draws"]').textContent = countBy("Empate");
   }
-  document.querySelector('[data-stat="total"]').textContent = ownMatches.length;
-  document.querySelector('[data-stat="wins"]').textContent = countBy("Victoria");
-  document.querySelector('[data-stat="losses"]').textContent = countBy("Derrota");
-  document.querySelector('[data-stat="draws"]').textContent = countBy("Empate");
 
   // ───────── Tarjetas (clonando la <template> del HTML) ─────────
   function handsText(n) {
@@ -46,13 +48,22 @@
 
     card.querySelector(".badge").classList.add("badge--" + BJ.TONES[match.result]);
     set("result", match.result);
-    set("date", BJ.formatMatchDate(match.playedAt) + (match.example ? " · Ejemplo" : ""));
+    set("date", BJ.formatMatchDate(match.playedAt));
     set("name", match.name);
+    set("owner", match.remote ? match.userName : "Tú · en este navegador");
     set("player", match.playerScore);
     set("dealer", match.dealerScore);
     set("hands", handsText(match.hands));
     card.querySelector('[data-field="link"]').href = "pages/detalle.html?id=" + encodeURIComponent(match.id);
     return card;
+  }
+
+  function showSkeletons(count) {
+    var items = [];
+    for (var i = 0; i < count; i++) items.push(skeletonTemplate.content.firstElementChild.cloneNode(true));
+    grid.replaceChildren.apply(grid, items);
+    grid.setAttribute("aria-busy", "true");
+    live.textContent = "Cargando partidas…";
   }
 
   // ───────── Filtrado en tiempo real ─────────
@@ -70,6 +81,7 @@
     });
 
     grid.replaceChildren.apply(grid, visible.map(buildCard));
+    grid.removeAttribute("aria-busy");
     grid.hidden = visible.length === 0;
     emptyState.hidden = visible.length > 0;
     live.textContent = "Mostrando " + visible.length + " de " + allMatches.length + " partidas";
@@ -94,5 +106,21 @@
     render();
   });
 
-  render();
+  // ───────── Carga inicial desde la API ─────────
+  async function load() {
+    showSkeletons(6);
+    var data = await BJ.getAllMatches(BJ.session);
+    allMatches = data.matches;
+
+    apiNotice.hidden = !data.apiError;
+    if (data.apiError) {
+      apiNotice.querySelector("[data-field='api-error']").textContent = data.apiError.message;
+    }
+
+    renderStats(allMatches);
+    render();
+  }
+
+  document.getElementById("retry-api").addEventListener("click", load);
+  load();
 })(window.BJ = window.BJ || {});

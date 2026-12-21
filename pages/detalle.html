@@ -39,7 +39,9 @@
   <main class="page-shell">
     <nav class="breadcrumb" aria-label="Migas de pan"><a href="../index.html">Inicio</a> / Detalle de partida</nav>
 
-    <article id="detail">
+    <p id="detail-loading" class="detail-loading" role="status">Cargando partida…</p>
+
+    <article id="detail" hidden>
       <header class="detail-header">
         <div>
           <span class="badge"><i></i><span data-field="result"></span></span>
@@ -57,6 +59,7 @@
             <div><span>Banca</span><strong data-field="dealer"></strong></div>
           </div>
           <dl class="detail-list">
+            <div><dt>Jugador</dt><dd data-field="owner"></dd></div>
             <div><dt>Manos jugadas</dt><dd data-field="hands"></dd></div>
             <div><dt>Barajas en la mesa</dt><dd data-field="decks"></dd></div>
             <div><dt>Origen</dt><dd data-field="origin"></dd></div>
@@ -69,7 +72,7 @@
 
         <aside class="panel detail-side" aria-labelledby="actions-title">
           <h2 id="actions-title">Acciones</h2>
-          <p id="example-note" hidden>Es un dato de ejemplo (mockData.js), por eso no se puede eliminar.</p>
+          <p id="remote-note" hidden>Esta partida está guardada en la base de datos MySQL y por ahora es de solo lectura.</p>
           <div class="detail-actions">
             <a class="button button--primary" href="jugar.html">Jugar otra partida</a>
             <a class="button button--secondary" href="../index.html">Volver al inicio</a>
@@ -82,7 +85,7 @@
     <section id="not-found" class="empty-state" aria-labelledby="nf-title" hidden>
       <span aria-hidden="true">♠</span>
       <h2 id="nf-title">Partida no encontrada</h2>
-      <p>La partida que buscas no existe o se ha eliminado.</p>
+      <p id="nf-text">La partida que buscas no existe o se ha eliminado.</p>
       <a class="button button--primary" href="../index.html">Volver al inicio</a>
     </section>
   </main>
@@ -96,7 +99,7 @@
       <p>Juego responsable · Sin apuestas</p>
     </div>
   </footer>
-  <script src="../js/mockData.js"></script>
+  <script src="../js/api.js"></script>
   <script src="../js/storage.js"></script>
   <script src="../js/dom.js"></script>
   <script src="../js/validation.js"></script>

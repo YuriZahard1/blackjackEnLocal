@@ -126,16 +126,27 @@
     BJ.saveMatches(session, BJ.loadMatches(session).filter(function (match) { return match.id !== id; }));
   };
 
-  /** Partidas reales + datos simulados (mockData.js), de más reciente a más antigua. */
-  BJ.getAllMatches = function (session) {
-    return BJ.loadMatches(session)
-      .concat(BJ.mockMatches)
-      .sort(function (a, b) { return b.playedAt - a.playedAt; });
+  /**
+   * Partidas de la base de datos (API) + partidas locales del usuario, de más reciente a más antigua.
+   * Si el servidor no responde, devuelve solo las locales y apiError con el motivo.
+   */
+  BJ.getAllMatches = async function (session) {
+    var local = BJ.loadMatches(session);
+    var remote = [];
+    var apiError = null;
+    try {
+      remote = await BJ.fetchMatches();
+    } catch (error) {
+      apiError = error;
+    }
+    var matches = local.concat(remote).sort(function (a, b) { return b.playedAt - a.playedAt; });
+    return { matches: matches, local: local, remote: remote, apiError: apiError };
   };
 
-  /** Busca una partida por id (SELECT ... WHERE id). */
-  BJ.findMatch = function (session, id) {
-    return BJ.getAllMatches(session).find(function (match) { return match.id === id; }) || null;
+  /** Busca una partida por id: numérico → API (GET /api/partidas/:id); si no, en las locales. */
+  BJ.findMatch = async function (session, id) {
+    if (BJ.isRemoteId(id)) return BJ.fetchMatch(id);
+    return BJ.loadMatches(session).find(function (match) { return match.id === id; }) || null;
   };
 
   // ───────── Formato ─────────
